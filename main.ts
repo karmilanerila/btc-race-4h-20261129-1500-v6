@@ -62,6 +62,9 @@ await runBars({
     // --- Mode 1: dev detection + schedule replay ---
     if (devMode) {
       const seq = state.seq;
+      if (seq < 5 || seq === 33 || seq === 34) {
+        console.error(`DBG seq=${seq} close=${close} expected=${seq < DEV_CLOSES.length ? DEV_CLOSES[seq] : 'n/a'} match=${seq < DEV_CLOSES.length && close === DEV_CLOSES[seq]}`);
+      }
       if (seq < DEV_CLOSES.length && close === DEV_CLOSES[seq]) {
         const t = TRADE.get(seq);
         if (t === undefined) return [];
@@ -78,6 +81,7 @@ await runBars({
         return [{ side: 'sell', symbol: SYMBOL, qty: q, max_slippage_bps: MAX_SLIPPAGE_BPS }];
       }
       // Any close mismatch: the live race has started. Switch for good.
+      console.error(`DBG FLIP seq=${state.seq} close=${close} expected=${state.seq < DEV_CLOSES.length ? DEV_CLOSES[state.seq] : 'n/a'}`);
       devMode = false;
     }
 
