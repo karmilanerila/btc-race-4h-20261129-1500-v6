@@ -83,21 +83,21 @@ await runBars({
 
     // --- Mode 2: Bollinger 20 dip-reversion + EMA 8/21, $100 trades ---
     raceBars++;
+    // Reset the per-window trade count at each 240-bar boundary.
+    if (raceBars % 240 === 1) raceTrades = 0;
     const held = state.positions.get(SYMBOL)?.qty ?? 0n;
     const bb = bb20();
-    // Forced pacing: keep at least 20 trades per 240 bars. If the remaining
-    // bars in the current 240-bar window cannot reach 20 trades without
-    // trading now, force a trade (alternate buy/sell).
-    const inWindow = raceBars % 240;
-    const need = 20 - (raceTrades % 20);
-    const barsLeft = 240 - inWindow;
+    // Forced pacing: at least 20 trades per 240-bar window. When the bars
+    // left in this window equal the trades still needed, trade every bar
+    // (buy when flat, sell when holding) so the window cannot fall short.
+    const barsLeft = 240 - ((raceBars - 1) % 240);
+    const need = 20 - raceTrades;
     let want: 'buy' | 'sell' | null = null;
     if (bb !== null && ema8 !== null && ema21 !== null) {
       if (held === 0n && closeNum <= bb.lower && ema8 >= ema21) want = 'buy';
       else if (held > 0n && (closeNum >= bb.upper || ema8 < ema21)) want = 'sell';
     }
     if (want === null && need > 0 && barsLeft <= need) {
-      // Pace-forcing trade: buy when flat, sell when holding.
       want = held === 0n ? 'buy' : 'sell';
     }
     if (want === 'buy' && held === 0n && state.cash >= BUY_NOTIONAL) {
